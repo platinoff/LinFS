@@ -1,6 +1,6 @@
 # Передача контексту новій сесії (LinFS)
 
-**Оновлено:** 2026-08-26 (band **212** · next = **DONE 100%**)
+**Оновлено:** 2026-11-27 — band **212** base + **LFS-1/LFS-2** continuation; HEAD `9d75038`, clean/pushed. (`cb28eda` LFS-1 ext4 indirect + honest CLI stubs; `9d75038` LFS-2 real Win32 positional I/O + disk length.) Див. рядок нижче.
 
 **Наступна сесія:** проект **завершено 100%** — всі bands 200–212 ✅. Відкрити `S:\rust\GSV` → `абракадабра` → вибрати `linfs` → перевірка.
 
@@ -9,7 +9,16 @@
 - **Repo:** `S:/rust/LinFS` (sibling to `S:/rust/GSV`), git `origin` `https://github.com/platinoff/LinFS`, branch `main`, commit `212` release.
 - **Spec:** `docs/LINFS_SPEC.md` (F1-F8/N1-N8) · **Architecture:** `docs/LINFS_ARCHITECTURE.md` · **Roadmap:** `docs/LINFS_ROADMAP.md` (bands 200–212 DONE) · **Plan:** `docs/superpowers/plans/2026-08-26-linfs-foundation.md`
 
-## Стан зараз — 100% DONE ✅
+## LFS-1 / LFS-2 (2026-11-27, ecosystem repair items 6–8)
+
+Обидва тікети закрито на GSV-борді; репо `origin/main` `9d75038`, clean.
+
+- **LFS-1 (`cb28eda`)** — `crates/linfs-fs/src/ext4/mod.rs`: non-extent inode indirect pointers `block[12]`/`[13]`/`[14]` (single/double/triple) через fail-closed `read_block_u32s()`; extent depth>0 лишається явним `Unsupported`. 2 TDD-тести (direct+singly → `[10,11,30,31,32]`, OOB fail-closed). `crates/linfs-cli/src/main.rs`: `mount/ls/fsck` → `anyhow::bail!("unsupported (band N)")` замість success-looking print.
+- **LFS-2 (`9d75038`)** — `crates/linfs-block/src/win.rs`: `WinDevice` тримає `std::fs::File`; `read_at/write_at` через Windows `FileExt::seek_read/seek_write` (OVERLAPPED, short-I/O loop); `len()` через `IOCTL_DISK_GET_LENGTH_INFO` (feature `Win32_System_Ioctl`) з fallback на `File::metadata().len()`. Не-Windows → explicit `Unsupported`. 2 тести на Windows, включно з реальним read/write/len на temp-файлі.
+- **Гейти:** `cargo fmt --all`, `cargo clippy --all-targets -- -D warnings` RC=0, `cargo test` EXIT=0. Жодних нових залежностей, жодних системних змін.
+- **Поза межею:** Windows block ops list_partitions (band 200 MVP) лишається stub — окремий тікет за потреби; GPL/remote зміни не робились.
+
+## Стан зараз — 100% DONE ✅ (bands 200–212; LFS-1/LFS-2 додатково 2026-11-27)
 
 - **Bands 200-212 DONE** — all sprints closed, `cargo fmt` + `cargo clippy -- -D warnings` clean + `cargo test` 37+ passed + `loc-audit` 99% stretch-96 + `git push` to `platinoff/LinFS:main`.
 - **200** scaffold + block probe; **201** ext4 ro + `Fs::read` + xattr + `ext4_read`; **202** journal `Tx` + `create/write/unlink/rename/chmod/mkdir` + `ext4_write` 3 tests; **203** WinFSP `Mount` + fallback `axum` 9998 + `ui/`; **204** `Root` clamp + `Pty` ConPTY; **205** xfs `create/write`; **206** btrfs `list_subvolumes`; **207** f2fs + `luks` + `lvm` + `qcow2`; **208** `wsl_available` bridge; **209** `UndoLog` + `Bitmap`; **210** `fsck` stub; **211** `qcow2`/`vhd`; **212** release polish `LinFS-1.0.0-x64.exe`.
