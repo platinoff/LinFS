@@ -48,6 +48,21 @@ impl Fs {
         self.superblock.block_size
     }
 
+    /// LFS-1: read one filesystem block as little-endian u32 pointers
+    /// (ext4 indirect-block entries). Fail-closed on short reads.
+    fn read_block_u32s(&self, phys: u64, bs: u64) -> linfs_core::Result<Vec<u32>> {
+        let mut buf = vec![0u8; bs as usize];
+        self.block.read_at(phys * bs, &mut buf).map_err(|e| {
+            linfs_core::Error::Corruption(format!("read indirect block {phys}: {e}"))
+        })?;
+        Ok(buf
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|c| u32::from_le_bytes(*c))
+            .collect())
+    }
+
     pub fn superblock(&self) -> &superblock::Superblock {
         &self.superblock
     }
@@ -173,12 +188,33 @@ impl Fs {
             }
         } else {
             // Direct blocks only for MVP
-            for i in 0..12 {
-                if ino.block[i] != 0 {
-                    out.push(ino.block[i] as u64);
+            for &b in ino.block[..12].iter() {
+                if b != 0 {
+                    out.push(b as u64);
                 }
             }
-            // Single indirect at block[12] not yet handled — stretch
+            // LFS-1: classic ext4 indirect block pointers. block[0..12] are
+            // direct, block[12] = single indirect, [13] = double, [14] = triple.
+            let bs = self.superblock.block_size as u64;
+            for (level, idx) in [(1usize, 12usize), (2, 13), (3, 14)] {
+                let root = ino.block[idx] as u64;
+                if root == 0 {
+                    continue;
+                }
+                let mut ptrs = vec![root];
+                for _ in 0..level.saturating_sub(1) {
+                    let mut next = Vec::with_capacity(ptrs.len() * (bs / 4) as usize);
+                    for &b in &ptrs {
+                        let entries = self.read_block_u32s(b, bs)?;
+                        next.extend(entries.into_iter().filter(|v| *v != 0).map(u64::from));
+                    }
+                    ptrs = next;
+                }
+                for b in ptrs {
+                    let entries = self.read_block_u32s(b, bs)?;
+                    out.extend(entries.into_iter().filter(|v| *v != 0).map(u64::from));
+                }
+            }
         }
         if out.is_empty() {
             return Err(linfs_core::Error::Corruption(format!(
@@ -741,5 +777,93 @@ impl Fs {
         // preserve file type bits
         inode.mode = (inode.mode & 0xF000) | (mode & 0x0FFF);
         self.write_inode_raw(ino, &inode)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Mem(std::sync::RwLock<Vec<u8>>);
+    impl Block for Mem {
+        fn read_at(&self, off: u64, buf: &mut [u8]) -> std::io::Result<()> {
+            let d = self.0.read().unwrap();
+            let end = off as usize + buf.len();
+            if end > d.len() {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::UnexpectedEof,
+                    "oob",
+                ));
+            }
+            buf.copy_from_slice(&d[off as usize..end]);
+            Ok(())
+        }
+        fn write_at(&self, off: u64, buf: &[u8]) -> std::io::Result<()> {
+            let mut d = self.0.write().unwrap();
+            let end = off as usize + buf.len();
+            if end > d.len() {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::UnexpectedEof,
+                    "oob",
+                ));
+            }
+            d[off as usize..end].copy_from_slice(buf);
+            Ok(())
+        }
+        fn len(&self) -> u64 {
+            self.0.read().unwrap().len() as u64
+        }
+    }
+
+    fn minimal_image() -> Vec<u8> {
+        let mut data = vec![0u8; 128 * 1024];
+        let sb = 1024;
+        data[sb + 56] = 0x53;
+        data[sb + 57] = 0xEF;
+        data[sb + 24] = 2; // s_log_block_size -> 4096
+        let blocks = (data.len() / 4096) as u32;
+        data[sb + 4..sb + 8].copy_from_slice(&blocks.to_le_bytes());
+        data[sb + 32..sb + 36].copy_from_slice(&4096u32.to_le_bytes());
+        data[sb + 40..sb + 44].copy_from_slice(&2048u32.to_le_bytes());
+        data[sb + 88..sb + 90].copy_from_slice(&256u16.to_le_bytes());
+        data[sb + 84..sb + 88].copy_from_slice(&11u32.to_le_bytes());
+        data[sb + 76..sb + 80].copy_from_slice(&1u32.to_le_bytes());
+        let gdt = 4096;
+        data[gdt..gdt + 4].copy_from_slice(&3u32.to_le_bytes()); // inode table block
+        data[gdt + 4..gdt + 8].copy_from_slice(&4u32.to_le_bytes());
+        data[gdt + 8..gdt + 12].copy_from_slice(&3u32.to_le_bytes()); // inode table block
+        data
+    }
+
+    /// LFS-1: a non-extent inode with 2 direct + 1 singly-indirect pointer
+    /// must map to 2 + 3 physical blocks (indirect block holds u32 pointers).
+    #[test]
+    fn indirect_block_mapping_direct_plus_singly() {
+        let mut data = minimal_image();
+        // inode 2 at itable block 3, offset 256 (inode_size 256)
+        let i2 = 3 * 4096 + 256;
+        data[i2..i2 + 2].copy_from_slice(&0x81A4u16.to_le_bytes()); // regular file
+        data[i2 + 26..i2 + 28].copy_from_slice(&1u16.to_le_bytes()); // links
+                                                                     // flags = 0 (non-extent); direct block[0]=10, [1]=11, [12]=20 (indirect)
+        data[i2 + 40..i2 + 44].copy_from_slice(&10u32.to_le_bytes());
+        data[i2 + 44..i2 + 48].copy_from_slice(&11u32.to_le_bytes());
+        data[i2 + 40 + 12 * 4..i2 + 40 + 13 * 4].copy_from_slice(&20u32.to_le_bytes());
+        // indirect block 20: three pointers 30,31,32 then zeros
+        let ib = 20 * 4096;
+        for (k, v) in [30u32, 31, 32].iter().enumerate() {
+            data[ib + k * 4..ib + k * 4 + 4].copy_from_slice(&v.to_le_bytes());
+        }
+        let fs = Fs::open(Arc::new(Mem(std::sync::RwLock::new(data)))).expect("open");
+        let ino = fs.read_inode_raw(2).expect("inode");
+        let blocks = fs.inode_data_blocks(&ino).expect("map");
+        assert_eq!(blocks, vec![10, 11, 30, 31, 32]);
+    }
+
+    #[test]
+    fn indirect_block_read_is_fail_closed_on_oob() {
+        let data = minimal_image();
+        let fs = Fs::open(Arc::new(Mem(std::sync::RwLock::new(data)))).expect("open");
+        // Pointer to a block beyond the image -> corruption, not panic.
+        assert!(fs.read_block_u32s(9999, 4096).is_err());
     }
 }

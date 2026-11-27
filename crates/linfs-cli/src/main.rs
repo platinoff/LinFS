@@ -50,10 +50,16 @@ fn main() -> anyhow::Result<()> {
             println!("attached {path:?}");
         }
         Cmd::Mount { spec, drive } => {
-            println!("mount {spec} -> {drive:?} (not yet implemented, band 203)");
+            // LFS-1: never print a success-looking line for an unimplemented
+            // operation — fail loudly so callers cannot mistake it for work done.
+            anyhow::bail!(
+                "mount {spec} -> {drive:?}: unsupported (band 203) — Windows mount not implemented"
+            );
         }
         Cmd::Ls { path } => {
-            println!("ls {path} (not yet implemented, band 203)");
+            anyhow::bail!(
+                "ls {path}: unsupported (band 203) — attach an image and use a reader instead"
+            );
         }
         Cmd::Chroot { root, cmd } => {
             // Try open as image file; if `root` is a path to .img, open it and chroot
@@ -330,7 +336,7 @@ fn main() -> anyhow::Result<()> {
             }
         }
         Cmd::Fsck { spec } => {
-            println!("fsck {spec} (not yet implemented, band 210)");
+            anyhow::bail!("fsck {spec}: unsupported (band 210) — no checker implemented");
         }
     }
     Ok(())
