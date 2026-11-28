@@ -1638,7 +1638,6 @@ dependencies = [
 name = "linfs-block"
 version = "1.0.0"
 dependencies = [
- "anyhow",
  "crc32fast",
  "linfs-core",
  "thiserror 2.0.21",
@@ -1650,7 +1649,6 @@ name = "linfs-chroot"
 version = "1.0.0"
 dependencies = [
  "linfs-core",
- "linfs-fs",
 ]
 
 [[package]]
@@ -1664,7 +1662,6 @@ dependencies = [
  "linfs-core",
  "linfs-fs",
  "linfs-terminal",
- "tokio",
 ]
 
 [[package]]
@@ -1688,34 +1685,23 @@ name = "linfs-gui"
 version = "1.0.0"
 dependencies = [
  "anyhow",
- "axum",
  "eframe",
  "egui",
  "linfs-block",
- "linfs-chroot",
  "linfs-core",
  "linfs-fs",
- "linfs-mount",
- "linfs-terminal",
  "rfd",
- "serde",
- "serde_json",
- "tokio",
- "tower-http",
 ]
 
 [[package]]
 name = "linfs-mount"
 version = "1.0.0"
 dependencies = [
- "anyhow",
  "axum",
  "linfs-core",
- "linfs-fs",
  "serde",
  "serde_json",
  "tokio",
- "tower-http",
 ]
 
 [[package]]
@@ -1723,8 +1709,6 @@ name = "linfs-terminal"
 version = "1.0.0"
 dependencies = [
  "linfs-core",
- "tokio",
- "windows",
 ]
 
 [[package]]
@@ -2935,20 +2919,6 @@ dependencies = [
  "tower-layer",
  "tower-service",
  "tracing",
-]
-
-[[package]]
-name = "tower-http"
-version = "0.6.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4cfcf7e2740e6fc6d4d688b4ef00650406bb94adf4731e43c096c3a19fe40840"
-dependencies = [
- "bitflags 2.13.2",
- "bytes",
- "http",
- "pin-project-lite",
- "tower-layer",
- "tower-service",
 ]
 
 [[package]]
