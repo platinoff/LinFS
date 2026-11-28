@@ -1,6 +1,8 @@
 # Передача контексту новій сесії (LinFS)
 
-**Оновлено:** 2026-11-27 — band **212** base + **LFS-1/LFS-2** continuation; HEAD `9d75038`, clean/pushed. (`cb28eda` LFS-1 ext4 indirect + honest CLI stubs; `9d75038` LFS-2 real Win32 positional I/O + disk length.) Див. рядок нижче.
+**Оновлено:** 2026-11-28 — band **212** base + **LFS-1/LFS-2** + **ECO-8.3 patch-level dep sweep**; HEAD `33f96d2`, clean/pushed. (`cb28eda` LFS-1 ext4 indirect + honest CLI stubs; `9d75038` LFS-2 real Win32 positional I/O + disk length; `5666918` docs sync; `33f96d2` — 23 patch-level `Cargo.lock` оновлення через явні `--precise`, minor-бампи cc/hyper/litrs пропущені.) Див. рядок нижче.
+
+**ECO-8.3 (2026-11-28):** GSV-борд `t-1795873353762774700` → `done`. Dry-run `cargo update --dry-run` показав 27 кандидатів; застосовано 23 patch-level (ahash 0.8.15, anyhow 1.0.105, clap 4.6.10 + builder/derive/lex, crc32fast 1.5.6, url 2.5.9, zerocopy 0.8.66, zlib-rs 0.6.9 тощо), без змін `Cargo.toml`. Resolver додатково прибрав 4 target-only transitive записи. Гейти: `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` exit 0; GSV loc-audit 99.68%, sync rev 516.
 
 **Наступна сесія:** проект **завершено 100%** — всі bands 200–212 ✅. Відкрити `S:\rust\GSV` → `абракадабра` → вибрати `linfs` → перевірка.
 
