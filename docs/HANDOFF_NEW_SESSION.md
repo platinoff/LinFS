@@ -92,3 +92,29 @@ Do not stage `data/*` (except `.gitkeep`), `.env*`, `*.pem`.
   pins `stable-x86_64-pc-windows-gnu`), `cd /s/rust/LinFS`, `cargo xtask gate`.
 - Linux verification 2026-12-18: gate PASS (fmt/clippy/test 54 passed/deny
   both graphs/loc-audit Rust 6436/6643 = 96%).
+
+## Cursor rules (2026-12-19, linux-port)
+
+- **Власні правила LinFS** у `.cursor/rules/` (мінімум, не копія GSV-кіта;
+  формат frontmatter як у GSV: `description` + `globs`/`alwaysApply`):
+  - `linfs-session-msys2.mdc` (alwaysApply) — plugin, GSV global first,
+    folder MCP only, MSYS2 bash, windows-gnu pin float, PATH через
+    `cygpath -u "$USERPROFILE"` (без хардкоду імені користувача і без
+    `${USER}`), npm/node не використовуються, `rg`.
+  - `linfs-git-band-gate.mdc` (alwaysApply) — одна банда ≤10 задач, один
+    коміт, явний стейджинг, гейт `cargo xtask gate`, handoff у тому ж
+    коміті, RS27-5 owner gate.
+  - `linfs-rust-first.mdc` (globs crates/src/tests/benches/xtask/ui) —
+    Rust-first, `cargo xtask` автоматизація, ratio 96% впритик: audit
+    рахує .rs проти `ui/*.js|html`, .md/.mdc не рахуються.
+  - `linfs-win32-io.mdc` (globs linfs-block/mount/terminal/chroot) —
+    Win32 positional I/O, `IOCTL_DISK_GET_LENGTH_INFO`, cfg-gated
+    `windows` dep, не-Windows explicit `Unsupported`, Linux green ≠
+    Windows proof.
+- Контрактного тесту/wiring на `.cursor/rules` у LinFS нема (перевірено
+  `rg`); `AGENTS.md` отримав вказівник на правила й гейт однією командою.
+- **Гейт Linux 2026-12-19** (`RUSTUP_TOOLCHAIN=stable-x86_64-unknown-linux-gnu`,
+  `cargo xtask gate`): PASS 13.1s — fmt/clippy/test 54 passed 0 failed/
+  deny обидва графи/loc-audit Rust 6436/6643 = 96% (без змін).
+- SubQ: правила — docs-only, Windows-гейт за кроками приймання вище;
+  окремо глянути, що Cursor підхопив `.cursor/rules/*.mdc` у вікні LinFS.

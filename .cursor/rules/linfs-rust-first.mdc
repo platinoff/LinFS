@@ -1,0 +1,25 @@
+---
+description: LinFS Rust-first — workspace crates, cargo xtask automation, ratio 96% is tight
+globs: "{crates/**,src/**,tests/**,benches/**,xtask/**,ui/**}"
+alwaysApply: false
+---
+
+# Rust-first (LinFS)
+
+- Workspace of crates (`linfs-core/block/fs/mount/chroot/terminal/cli/gui`
+  + `xtask`), edition **2021** via `[workspace.package]`. Runtime, tests,
+  benches and automation are `.rs`; automation is `cargo xtask`
+  (`products|disk|loc-audit|gate`, alias in `.cargo/config.toml`).
+- No product `.sh` / `.ps1` / `.py`; `ui/` is thin HTML/CSS/JS glue only
+  (fallback UI on 9998), never a second implementation of product logic.
+- Errors: `Result` + `?`, fail-closed. Unimplemented surface is an explicit
+  `Unsupported` / `bail!("unsupported …")` — never a success-looking stub
+  (README must not promise mount/WinFSP/fuzzing the code does not have).
+
+## Ratio: 96% впритик — check before adding non-Rust
+
+`loc-audit --stretch-96` counts Rust lines in `crates/` + `xtask/` + `src/`
+against `ui/*.js` + `ui/*.html` only, and LinFS sits right at the line
+(96% at the 2026-12-18 gate). A handful of new `ui/` lines can fail the
+gate. Before adding JS/HTML: trim glue or land real Rust first; do not pad
+filler comment lines to buy ratio. `.md` / `.mdc` docs are not counted.
