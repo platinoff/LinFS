@@ -83,7 +83,14 @@ impl Root {
             let host_path = if suffix.is_empty() {
                 host_base.clone()
             } else {
-                host_base.join(suffix.replace('/', "\\"))
+                #[cfg(windows)]
+                {
+                    host_base.join(suffix.replace('/', "\\"))
+                }
+                #[cfg(not(windows))]
+                {
+                    host_base.join(suffix)
+                }
             };
             return Ok(Resolved::Host(host_path));
         }
@@ -212,7 +219,7 @@ mod tests {
         r.bind(Path::new("C:\\tmp"), "/mnt/host").unwrap();
         assert_eq!(
             r.resolve("/", "/mnt/host/foo").unwrap(),
-            Resolved::Host(PathBuf::from("C:\\tmp\\foo"))
+            Resolved::Host(Path::new("C:\\tmp").join("foo"))
         );
         assert!(r.resolve("/", "/mnt/host/foo").unwrap().is_host());
         // non-bound stays guest
@@ -227,11 +234,11 @@ mod tests {
         // longest prefix wins
         assert_eq!(
             r.resolve("/", "/mnt/host/x").unwrap(),
-            Resolved::Host(PathBuf::from("D:\\b\\x"))
+            Resolved::Host(Path::new("D:\\b").join("x"))
         );
         assert_eq!(
             r.resolve("/", "/mnt/other").unwrap(),
-            Resolved::Host(PathBuf::from("C:\\a\\other"))
+            Resolved::Host(Path::new("C:\\a").join("other"))
         );
     }
 }

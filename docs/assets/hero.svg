@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" font-family="system-ui,-apple-system,'Segoe UI',sans-serif">
+<title>LinFS — Linux filesystems on Windows, in Rust</title>
+<desc>Animated hero: a spinning disk platter under stars. SMIL only, no JavaScript, no external resources.</desc>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0e1a"/><stop offset="1" stop-color="#141a2e"/></linearGradient>
+<linearGradient id="word" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f74c00"/><stop offset=".55" stop-color="#dea584"/><stop offset="1" stop-color="#e8ecf4"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f74c00" stop-opacity=".28"/><stop offset="1" stop-color="#f74c00" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1280" height="400" fill="url(#bg)"/>
+<g fill="#e8ecf4">
+<circle cx="70" cy="52" r="1.6" opacity=".8"/><circle cx="210" cy="34" r="1.2" opacity=".5"/><circle cx="360" cy="70" r="1.8" opacity=".7"><animate attributeName="opacity" values=".7;.2;.7" dur="4s" repeatCount="indefinite"/></circle>
+<circle cx="520" cy="40" r="1.3" opacity=".6"/><circle cx="660" cy="84" r="1.6" opacity=".5"><animate attributeName="opacity" values=".5;.15;.5" dur="5.2s" repeatCount="indefinite"/></circle>
+<circle cx="800" cy="36" r="1.2" opacity=".7"/><circle cx="940" cy="66" r="1.7" opacity=".6"/><circle cx="1120" cy="44" r="1.4" opacity=".8"><animate attributeName="opacity" values=".8;.25;.8" dur="3.6s" repeatCount="indefinite"/></circle>
+<circle cx="1210" cy="110" r="1.3" opacity=".5"/><circle cx="120" cy="330" r="1.4" opacity=".5"/><circle cx="430" cy="356" r="1.2" opacity=".6"/>
+<circle cx="700" cy="338" r="1.5" opacity=".45"><animate attributeName="opacity" values=".45;.12;.45" dur="6s" repeatCount="indefinite"/></circle>
+<circle cx="1180" cy="330" r="1.6" opacity=".6"/><circle cx="60" cy="190" r="1.2" opacity=".4"/><circle cx="1240" cy="230" r="1.2" opacity=".45"/>
+</g>
+<circle cx="1010" cy="200" r="190" fill="url(#glow)"><animate attributeName="opacity" values="1;.65;1" dur="7s" repeatCount="indefinite"/></circle>
+<g transform="translate(1010 200)">
+<g fill="none" stroke="#dea584">
+<circle r="132" stroke-opacity=".35" stroke-width="2"/>
+<circle r="102" stroke-opacity=".5" stroke-width="2" stroke-dasharray="10 14"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="36s" repeatCount="indefinite"/></circle>
+<circle r="72" stroke-opacity=".65" stroke-width="2" stroke-dasharray="4 10"><animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="24s" repeatCount="indefinite"/></circle>
+<circle r="42" stroke="#f74c00" stroke-opacity=".9" stroke-width="3"/>
+</g>
+<circle r="13" fill="#f74c00"><animate attributeName="r" values="13;15;13" dur="3s" repeatCount="indefinite"/></circle>
+<g stroke="#e8ecf4" stroke-width="5" stroke-linecap="round" opacity=".9">
+<line x1="118" y1="-118" x2="34" y2="-34"><animateTransform attributeName="transform" type="rotate" values="-6 118 -118;8 118 -118;-6 118 -118" dur="9s" repeatCount="indefinite"/></line>
+</g>
+<circle cx="118" cy="-118" r="11" fill="#141a2e" stroke="#dea584" stroke-width="3"/>
+</g>
+<text x="84" y="158" font-size="96" font-weight="800" fill="url(#word)" letter-spacing="1">LinFS</text>
+<text x="88" y="212" font-size="30" fill="#e8ecf4">Linux filesystems on Windows, in Rust</text>
+<text x="88" y="250" font-size="19" fill="#aab4cc">Open, browse and mutate disk images — no WSL kernel, no Python, no Java.</text>
+<g font-size="17" font-weight="600" fill="#e8ecf4">
+<g><rect x="88" y="282" width="86" height="36" rx="18" fill="#1b2340" stroke="#f74c00"/><text x="131" y="306" text-anchor="middle">ext4</text></g>
+<g><rect x="188" y="282" width="72" height="36" rx="18" fill="#1b2340" stroke="#dea584"/><text x="224" y="306" text-anchor="middle">xfs</text></g>
+<g><rect x="274" y="282" width="96" height="36" rx="18" fill="#1b2340" stroke="#dea584"/><text x="322" y="306" text-anchor="middle">btrfs</text></g>
+<g><rect x="384" y="282" width="80" height="36" rx="18" fill="#1b2340" stroke="#dea584"/><text x="424" y="306" text-anchor="middle">f2fs</text></g>
+<g><rect x="478" y="282" width="150" height="36" rx="18" fill="#1b2340" stroke="#f74c00"/><text x="553" y="306" text-anchor="middle">Rust 95–100%</text></g>
+</g>
+</svg>

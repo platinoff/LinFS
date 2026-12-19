@@ -11,6 +11,8 @@ description.workspace = true
 linfs-core.workspace = true
 thiserror.workspace = true
 crc32fast.workspace = true
+
+[target.'cfg(windows)'.dependencies]
 windows.workspace = true
 
 [lints]
