@@ -118,3 +118,28 @@ Do not stage `data/*` (except `.gitkeep`), `.env*`, `*.pem`.
   deny обидва графи/loc-audit Rust 6436/6643 = 96% (без змін).
 - SubQ: правила — docs-only, Windows-гейт за кроками приймання вище;
   окремо глянути, що Cursor підхопив `.cursor/rules/*.mdc` у вікні LinFS.
+
+## OpenCode V1→V2 config (2026-12-20, linux-port)
+
+- **Що:** кореневий `opencode.json` переведено з V1-форми на native V2
+  (як GSV kit, owner go 2026-12-14, `GSV_VDT_KIT.md` §«OpenCode 2.x»):
+  `skills.paths` → `skills` масив, плоский `mcp.gsv_mcp_openbot` →
+  `mcp.servers.gsv_mcp_openbot`. Значення дослівно ті самі:
+  instructions `S:/rust/GSV/AGENTS.md` → `AGENTS.md` →
+  `docs/NEXT_SESSION_PROMPT.md`, skills `S:/rust/GSV/.agents/skills`,
+  MCP stdio `S:/rust/GSV/target/live/gsv-mcp.exe --repo-root S:/rust/GSV`,
+  `cwd` `S:/rust/GSV`. Локальних OpenCode-плагінів у LinFS нема
+  (`.opencode/` відсутній), тож портувати код плагінів нічого.
+  GSV wiring-контракт приймає обидві форми; V2-форма — канон.
+- **Гейт Linux 2026-12-20** (`RUSTUP_TOOLCHAIN=stable-x86_64-unknown-linux-gnu`,
+  `cargo xtask gate`): PASS 8.0s — fmt/clippy/test 54 passed 0 failed/
+  deny обидва графи (`bans ok, licenses ok`)/loc-audit Rust 6436/6643 = 96%.
+  JSON валідний (`json.tool`). Код не чіпався, тільки конфіг + цей handoff.
+- **SubQ при прийманні:** MSYS2-гейт `cargo xtask gate` під Windows
+  (`unset RUSTUP_TOOLCHAIN`, `cd /s/rust/LinFS`), перезапустити OpenCode
+  (конфіг читається один раз на старт) і перевірити у вікні LinFS, що
+  skills GSV-кіта і `mcp.servers.gsv_mcp_openbot` піднялись.
+- **Решта екосистеми:** V1-форма ще в 8 sibling-конфігах
+  (poolAI, telenetis, llama-rs, rebook, rusty-engine, ORR_DESKTOP,
+  adoreble_wifi, gsv-fruttyfly) — кожен окремою бандою свого проєкту,
+  не звалювати. poolAI — не чіпати паралельно з chrono-бандами.
