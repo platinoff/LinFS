@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 340" width="1280" height="340" role="img" font-family="system-ui,-apple-system,'Segoe UI',sans-serif">
+<title>LinFS quickstart in three commands</title>
+<desc>Animated quickstart: test, list devices, open an image in the GUI. SMIL only, no JavaScript.</desc>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0e1a"/><stop offset="1" stop-color="#141a2e"/></linearGradient>
+</defs>
+<rect width="1280" height="340" fill="url(#bg)"/>
+<g fill="#e8ecf4">
+<circle cx="90" cy="44" r="1.5" opacity=".7"><animate attributeName="opacity" values=".7;.2;.7" dur="4.4s" repeatCount="indefinite"/></circle>
+<circle cx="420" cy="30" r="1.2" opacity=".5"/><circle cx="760" cy="48" r="1.6" opacity=".6"/>
+<circle cx="1080" cy="34" r="1.3" opacity=".75"><animate attributeName="opacity" values=".75;.25;.75" dur="3.8s" repeatCount="indefinite"/></circle>
+<circle cx="640" cy="308" r="1.4" opacity=".45"/><circle cx="180" cy="300" r="1.2" opacity=".5"/><circle cx="1160" cy="296" r="1.5" opacity=".55"/>
+</g>
+<text x="64" y="76" font-size="36" font-weight="800" fill="#e8ecf4">Quickstart</text>
+<text x="64" y="108" font-size="18" fill="#aab4cc">Three verified commands — Windows (MSYS2) or Linux build tree.</text>
+<g stroke="#f74c00" stroke-width="3" stroke-dasharray="7 9" fill="none" stroke-linecap="round">
+<line x1="428" y1="196" x2="478" y2="196"><animate attributeName="stroke-dashoffset" from="32" to="0" dur="1.6s" repeatCount="indefinite"/></line>
+<line x1="842" y1="196" x2="892" y2="196"><animate attributeName="stroke-dashoffset" from="32" to="0" dur="1.6s" repeatCount="indefinite"/></line>
+</g>
+<g>
+<rect x="64" y="140" width="364" height="112" rx="16" fill="#1b2340" stroke="#dea584"/>
+<circle cx="104" cy="176" r="17" fill="#f74c00"/><text x="104" y="183" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">1</text>
+<text x="136" y="184" font-size="20" font-weight="700" fill="#e8ecf4">Run the test suite</text>
+<text x="88" y="226" font-size="18" fill="#dea584" font-family="ui-monospace,Consolas,monospace">cargo test</text>
+</g>
+<g>
+<rect x="478" y="140" width="364" height="112" rx="16" fill="#1b2340" stroke="#dea584"/>
+<circle cx="518" cy="176" r="17" fill="#f74c00"/><text x="518" y="183" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">2</text>
+<text x="550" y="184" font-size="20" font-weight="700" fill="#e8ecf4">Probe block devices</text>
+<text x="502" y="226" font-size="18" fill="#dea584" font-family="ui-monospace,Consolas,monospace">cargo run -p linfs-cli -- list</text>
+</g>
+<g>
+<rect x="892" y="140" width="324" height="112" rx="16" fill="#1b2340" stroke="#f74c00"/>
+<circle cx="932" cy="176" r="17" fill="#f74c00"/><text x="932" y="183" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">3</text>
+<text x="964" y="184" font-size="20" font-weight="700" fill="#e8ecf4">Open an image</text>
+<text x="916" y="218" font-size="17" fill="#dea584" font-family="ui-monospace,Consolas,monospace">cargo run -p linfs-gui --</text>
+<text x="916" y="242" font-size="17" fill="#dea584" font-family="ui-monospace,Consolas,monospace">  --image disk.img</text>
+</g>
+</svg>

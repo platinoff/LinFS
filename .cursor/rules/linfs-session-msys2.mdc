@@ -1,0 +1,37 @@
+---
+description: LinFS plugin session — GSV global first, MSYS2 bash, windows-gnu pin, no npm
+alwaysApply: true
+---
+
+# LinFS session (plugin, not the hub)
+
+LinFS is a **portable plugin** of the rust-folder environment (`S:/rust/LinFS`,
+sibling of GSV). Global rules first: `S:/rust/GSV/AGENTS.md`. Do **not** copy
+the GSV VDT kit (rules/skills/board) into this tree; local canon is
+[`AGENTS.md`](../../AGENTS.md) + [`docs/HANDOFF_NEW_SESSION.md`](../../docs/HANDOFF_NEW_SESSION.md).
+Folder MCP only ([`.cursor/mcp.json`](../mcp.json), `gsv_mcp_openbot`,
+`type: http`, `http://127.0.0.1:9999/mcp`) — never User-scope Cursor MCP.
+
+## Shell: MSYS2 bash only
+
+All `cargo` / `git` / scripts run in MSYS2 UCRT64 bash
+(`C:\msys64\usr\bin\bash.exe -lc '…'`), never PowerShell/cmd/WSL.
+
+```bash
+# Rustup shim dir derived from the profile — never hardcode a user name,
+# and never build it from ${USER}/${USERNAME}: ${USER} is empty in MSYS
+# bash, PATH then falls back to the /ucrt64/bin cargo and bypasses the pin.
+export PATH="$(cygpath -u "$USERPROFILE")/.cargo/bin:$HOME/.cargo/bin:/ucrt64/bin:/usr/bin:$PATH"
+unset RUSTUP_TOOLCHAIN   # rust-toolchain.toml wins: stable-x86_64-pc-windows-gnu
+export MSYSTEM=UCRT64
+cd /s/rust/LinFS
+```
+
+- The toolchain pin **floats with latest stable** (`stable-x86_64-pc-windows-gnu`);
+  do not expect or hardcode a fixed rustc version, and do not export
+  `RUSTUP_TOOLCHAIN` inside this tree — the override beats the pin.
+- `npm` / `node` are **not installed and not used** here: everything is Rust
+  (`cargo`, `cargo xtask`) + MSYS2 bash. No Python/Java product files either.
+- Search code with `rg`, not `grep`.
+- Do not run two `cargo` processes on the same `target/` (file lock);
+  LinFS keeps its own `target/`, separate from GSV/PoolAI.

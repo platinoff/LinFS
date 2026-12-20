@@ -1,5 +1,39 @@
 # Передача контексту новій сесії (LinFS)
 
+## 🔴 ПРИЙМАННЯ 2026-12-18 — Muse (Linux) → SubQ (Windows S:/rust)
+
+Власник скаже: **«продовжуй згідно планів»** — це і є інструкція прийняти цю гілку.
+Автор роботи нижче: **Muse у Linux** (2026-12-18), Windows-збірка НЕ перевірялась — її перевіряє **SubQ під Windows**.
+
+- **Гілка:** `linux-port` поверх `main`; пуш у GitHub заблокований, доки власник не вибере репозиторії для GitHub App (403 Resource not accessible by integration). Коли гілка з'явиться на remote — `git fetch origin && git checkout linux-port`.
+- **Коміти Muse (від бази до HEAD, без цього handoff-коміту):**
+  - `bb350c3` cfg-gate windows dep, native host-path join, linfs-loc-audit bin
+  - `7b21749` deps security: unyank owned_ttf_parser, pin-project-lite 0.2.19
+  - `b14d4f5` чесний README + SVG + SECURITY
+- **Що зроблено:** Linux збірка/тести замість exit 101 на windows dep; README більше не обіцяє mount/WinFSP/fuzzing, яких нема в коді.
+- **Гейт на Linux (Muse):** 54/0 тестів, clippy 0, ratio 96% (запас тонкий — не додавати не-Rust).
+- **Ризики саме Windows-збірки:** Win32 positional I/O і disk length — тільки Windows перевірка; ratio 96% впритик до stretch-96.
+- **Наступні банди за планом:** за планом проєкт завершено (bands 200-212); далі тільки dep-sweep банди і Windows block ops stub за окремим тікетом власника.
+
+**Кроки приймання SubQ (MSYS2 bash, канон):**
+```bash
+export PATH="/c/Users/plati/.cargo/bin:$HOME/.cargo/bin:/ucrt64/bin:/usr/bin:$PATH"
+unset RUSTUP_TOOLCHAIN  # rust-toolchain.toml пінить stable-x86_64-pc-windows-gnu; ${USER} в MSYS порожній
+cd /s/rust/LinFS
+git fetch origin && git checkout linux-port && git status -sb
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+# ratio: канонічний loc-audit проєкту/GSV --stretch-96, де він є
+git checkout main && git merge --no-ff linux-port
+git push origin main && git branch -d linux-port && git push origin --delete linux-port
+```
+
+**Критерії готовності приймання:** MSYS2-гейт зелений на Windows, merge у базову гілку, гілку `linux-port` видалено локально й на remote, цей handoff оновлено одним рядком про merge (дата, merge-коміт). Якщо гейт червоний — не мерджити, зафіксувати першу помилку тут і окремою бандою фіксити; Windows-гілки коду не переписувати заради Linux.
+**Не чіпати без власника:** RS27-5 рішення, owner-gate проєкти, секрети/`.env*`/`data/*`, `git add -A` заборонено.
+
+---
+
 **Оновлено:** 2026-11-28 — band **212** base + **LFS-1/LFS-2** + **ECO-8.3 patch-level dep sweep**; HEAD `33f96d2`, clean/pushed. (`cb28eda` LFS-1 ext4 indirect + honest CLI stubs; `9d75038` LFS-2 real Win32 positional I/O + disk length; `5666918` docs sync; `33f96d2` — 23 patch-level `Cargo.lock` оновлення через явні `--precise`, minor-бампи cc/hyper/litrs пропущені.) Див. рядок нижче.
 
 **ECO-8.3 (2026-11-28):** GSV-борд `t-1795873353762774700` → `done`. Dry-run `cargo update --dry-run` показав 27 кандидатів; застосовано 23 patch-level (ahash 0.8.15, anyhow 1.0.105, clap 4.6.10 + builder/derive/lex, crc32fast 1.5.6, url 2.5.9, zerocopy 0.8.66, zlib-rs 0.6.9 тощо), без змін `Cargo.toml`. Resolver додатково прибрав 4 target-only transitive записи. Гейти: `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` exit 0; GSV loc-audit 99.68%, sync rev 516.
@@ -31,8 +65,8 @@
 ## Build/test (MSYS2 bash)
 
 ```bash
-export PATH="/c/Users/${USER}/.cargo/bin:$HOME/.cargo/bin:/ucrt64/bin:/usr/bin:$PATH"
-export RUSTUP_TOOLCHAIN="stable-x86_64-pc-windows-gnu"
+export PATH="/c/Users/plati/.cargo/bin:$HOME/.cargo/bin:/ucrt64/bin:/usr/bin:$PATH"
+unset RUSTUP_TOOLCHAIN  # rust-toolchain.toml пінить stable-x86_64-pc-windows-gnu; ${USER} в MSYS порожній
 cd /s/rust/LinFS
 cargo fmt --all && cargo clippy --all-targets -- -D warnings && cargo test && cargo run -p xtask -- loc-audit -- --stretch-96
 cargo run -p linfs-cli -- list
@@ -44,3 +78,68 @@ Do not stage `data/*` (except `.gitkeep`), `.env*`, `*.pem`.
 
 - `cargo xtask` в LinFS — `products|disk|loc-audit`; в GSV — `cargo xtask products` показує `linfs` як registered `rust`.
 - Commit: `cargo fmt --all` → `cargo test` → `git add` (no `git add -A`) → `git commit -m "band 212: ..."` → `git push`.
+
+## Gate automation (2026-12-18, linux-port)
+
+- **One-command gate**: `cargo xtask gate` (alias in `.cargo/config.toml` →
+  `run -p xtask --bin xtask --`). Steps: `fmt --all -- --check` →
+  `clippy --all-targets` → `test` → deny per graph
+  (`cargo deny --target <triple> check licenses bans` for each `[graph]`
+  target in `deny.toml`; honest SKIP when cargo-deny is not installed) →
+  `loc-audit --stretch-96`. Per-step timing, PASS/FAIL summary, non-zero
+  exit on any failure.
+- SubQ on Windows (MSYS2 bash): `unset RUSTUP_TOOLCHAIN` (toolchain file
+  pins `stable-x86_64-pc-windows-gnu`), `cd /s/rust/LinFS`, `cargo xtask gate`.
+- Linux verification 2026-12-18: gate PASS (fmt/clippy/test 54 passed/deny
+  both graphs/loc-audit Rust 6436/6643 = 96%).
+
+## Cursor rules (2026-12-19, linux-port)
+
+- **Власні правила LinFS** у `.cursor/rules/` (мінімум, не копія GSV-кіта;
+  формат frontmatter як у GSV: `description` + `globs`/`alwaysApply`):
+  - `linfs-session-msys2.mdc` (alwaysApply) — plugin, GSV global first,
+    folder MCP only, MSYS2 bash, windows-gnu pin float, PATH через
+    `cygpath -u "$USERPROFILE"` (без хардкоду імені користувача і без
+    `${USER}`), npm/node не використовуються, `rg`.
+  - `linfs-git-band-gate.mdc` (alwaysApply) — одна банда ≤10 задач, один
+    коміт, явний стейджинг, гейт `cargo xtask gate`, handoff у тому ж
+    коміті, RS27-5 owner gate.
+  - `linfs-rust-first.mdc` (globs crates/src/tests/benches/xtask/ui) —
+    Rust-first, `cargo xtask` автоматизація, ratio 96% впритик: audit
+    рахує .rs проти `ui/*.js|html`, .md/.mdc не рахуються.
+  - `linfs-win32-io.mdc` (globs linfs-block/mount/terminal/chroot) —
+    Win32 positional I/O, `IOCTL_DISK_GET_LENGTH_INFO`, cfg-gated
+    `windows` dep, не-Windows explicit `Unsupported`, Linux green ≠
+    Windows proof.
+- Контрактного тесту/wiring на `.cursor/rules` у LinFS нема (перевірено
+  `rg`); `AGENTS.md` отримав вказівник на правила й гейт однією командою.
+- **Гейт Linux 2026-12-19** (`RUSTUP_TOOLCHAIN=stable-x86_64-unknown-linux-gnu`,
+  `cargo xtask gate`): PASS 13.1s — fmt/clippy/test 54 passed 0 failed/
+  deny обидва графи/loc-audit Rust 6436/6643 = 96% (без змін).
+- SubQ: правила — docs-only, Windows-гейт за кроками приймання вище;
+  окремо глянути, що Cursor підхопив `.cursor/rules/*.mdc` у вікні LinFS.
+
+## OpenCode V1→V2 config (2026-12-20, linux-port)
+
+- **Що:** кореневий `opencode.json` переведено з V1-форми на native V2
+  (як GSV kit, owner go 2026-12-14, `GSV_VDT_KIT.md` §«OpenCode 2.x»):
+  `skills.paths` → `skills` масив, плоский `mcp.gsv_mcp_openbot` →
+  `mcp.servers.gsv_mcp_openbot`. Значення дослівно ті самі:
+  instructions `S:/rust/GSV/AGENTS.md` → `AGENTS.md` →
+  `docs/NEXT_SESSION_PROMPT.md`, skills `S:/rust/GSV/.agents/skills`,
+  MCP stdio `S:/rust/GSV/target/live/gsv-mcp.exe --repo-root S:/rust/GSV`,
+  `cwd` `S:/rust/GSV`. Локальних OpenCode-плагінів у LinFS нема
+  (`.opencode/` відсутній), тож портувати код плагінів нічого.
+  GSV wiring-контракт приймає обидві форми; V2-форма — канон.
+- **Гейт Linux 2026-12-20** (`RUSTUP_TOOLCHAIN=stable-x86_64-unknown-linux-gnu`,
+  `cargo xtask gate`): PASS 8.0s — fmt/clippy/test 54 passed 0 failed/
+  deny обидва графи (`bans ok, licenses ok`)/loc-audit Rust 6436/6643 = 96%.
+  JSON валідний (`json.tool`). Код не чіпався, тільки конфіг + цей handoff.
+- **SubQ при прийманні:** MSYS2-гейт `cargo xtask gate` під Windows
+  (`unset RUSTUP_TOOLCHAIN`, `cd /s/rust/LinFS`), перезапустити OpenCode
+  (конфіг читається один раз на старт) і перевірити у вікні LinFS, що
+  skills GSV-кіта і `mcp.servers.gsv_mcp_openbot` піднялись.
+- **Решта екосистеми:** V1-форма ще в 8 sibling-конфігах
+  (poolAI, telenetis, llama-rs, rebook, rusty-engine, ORR_DESKTOP,
+  adoreble_wifi, gsv-fruttyfly) — кожен окремою бандою свого проєкту,
+  не звалювати. poolAI — не чіпати паралельно з chrono-бандами.

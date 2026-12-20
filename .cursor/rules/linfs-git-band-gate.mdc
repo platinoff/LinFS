@@ -1,0 +1,38 @@
+---
+description: One band one commit — scoped staging, cargo xtask gate, handoff in same commit
+alwaysApply: true
+---
+
+# Band, gate, git (LinFS)
+
+- One band = ≤10 related tasks in this repo, drained to **one commit**.
+  No mid-band push; never fold several bands (or projects) into one commit.
+- Gate before commit, one command: `cargo xtask gate`
+  (`fmt --all -- --check` → `clippy --all-targets` → `test` → deny per
+  graph from `deny.toml`, honest SKIP without cargo-deny →
+  `loc-audit --stretch-96`). Report the real numbers, not "green".
+- Update [`docs/HANDOFF_NEW_SESSION.md`](../../docs/HANDOFF_NEW_SESSION.md)
+  in the **same commit** as the work it describes.
+- RS27-5 (Rust 2027 defaults) is the owner's gate — do not decide it in a band.
+
+## Git discipline
+
+- `git status --short` first; stage **by explicit path** — never `git add -A`.
+- Never stage `data/*` (except `.gitkeep`), `.env*`, `*.pem` / `*.key`,
+  built `LinFS-*.exe` / `linfs-*.msi`.
+- Conventional Commits `<type>(<scope>): <subject>`; message via HEREDOC
+  in MSYS2 bash (PowerShell here-strings break it):
+
+```bash
+git commit -m "$(cat <<'EOF'
+type(scope): subject
+
+Summary:
+- what changed
+- which cargo commands ran, with numbers
+EOF
+)"
+```
+
+- No amend after push, no `--no-verify`, no force-push to `main`,
+  unless the owner explicitly asks.

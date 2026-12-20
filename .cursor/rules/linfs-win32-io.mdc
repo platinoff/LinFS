@@ -1,0 +1,27 @@
+---
+description: Win32 block I/O risks — positional I/O, disk length IOCTL, cfg-gated windows dep
+globs: "{crates/linfs-block/**,crates/linfs-mount/**,crates/linfs-terminal/**,crates/linfs-chroot/**}"
+alwaysApply: false
+---
+
+# Win32 I/O (LinFS-specific risk)
+
+The product surface is Windows; Linux is only a portability check.
+**A green Linux gate proves nothing about the Windows paths** — SubQ
+verifies them under MSYS2/Windows before merge. Never rewrite Windows
+branches just to make Linux happy; gate them with `cfg`.
+
+- `crates/linfs-block/src/win.rs`: `WinDevice` opens via `CreateFileW`
+  (`OPEN_EXISTING`, share read/write) and owns the handle as `std::fs::File`.
+- Positional I/O only: `FileExt::seek_read` / `seek_write` (OVERLAPPED, no
+  shared seek cursor), with a short-I/O loop and explicit EOF/short-write
+  errors. Do not introduce seek-then-read on a shared handle.
+- Disk length: raw disks report 0 via `File::metadata()` — length comes
+  from `IOCTL_DISK_GET_LENGTH_INFO` (`DeviceIoControl`), falling back to
+  metadata length for regular image files. Never return a silent 0.
+- Non-Windows: every entry point returns explicit
+  `Error::Unsupported("… only on Windows")` — fail-closed, no fake success.
+- The `windows` crate dep stays **cfg-gated** to Windows targets; an
+  ungated dep breaks the Linux build (exit 101) and the deny per-graph check.
+- Known stub: Windows `list_partitions` (band 200 MVP) stays a stub until
+  an owner ticket says otherwise — do not quietly implement or promise it.

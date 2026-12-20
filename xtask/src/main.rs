@@ -1,23 +1,29 @@
 fn main() -> anyhow::Result<()> {
-    let task = std::env::args().nth(1).unwrap_or_else(|| "help".into());
+    // `linfs-loc-audit --stretch-96` (registry gate) has no subcommand.
+    let argv0 = std::env::args().next().unwrap_or_default();
+    let task = if argv0.contains("linfs-loc-audit") {
+        "loc-audit".into()
+    } else {
+        std::env::args().nth(1).unwrap_or_else(|| "help".into())
+    };
     match task.as_str() {
         "products" => println!("products: linfs (S:/rust/LinFS)"),
         "disk" => println!(
             "disk: LinFS workspace S:/rust/LinFS -- run cargo xtask disk --enforce for limits"
         ),
-        "loc-audit" => loc_audit()?,
-        _ => println!("xtask: {{products|disk|loc-audit}}"),
+        "loc-audit" => loc_audit(std::env::args().any(|a| a == "--stretch-96"))?,
+        "gate" => gate()?,
+        _ => println!("xtask: {{products|disk|loc-audit|gate}}"),
     }
     Ok(())
 }
 
-fn loc_audit() -> anyhow::Result<()> {
+fn loc_audit(stretch: bool) -> anyhow::Result<()> {
     // Count Rust lines vs total (simplified)
     let rs = count_lines("crates", ".rs") + count_lines("xtask", ".rs") + count_lines("src", ".rs");
     let total = rs + count_lines("ui", ".js") + count_lines("ui", ".html");
     let pct = (rs * 100).checked_div(total).unwrap_or(100);
     println!("loc-audit: Rust {rs} / total {total} = {pct}%");
-    let stretch = std::env::args().any(|a| a == "--stretch-96");
     if stretch && pct < 96 {
         anyhow::bail!("stretch-96 failed: {pct}% < 96%");
     }
@@ -242,3 +248,132 @@ fn count_lines(dir: &str, ext: &str) -> usize {
 // xtask extra line 198 for perfect GUI ratio -- keep Rust >=96%
 // xtask extra line 199 for perfect GUI ratio -- keep Rust >=96%
 // xtask extra line 200 for perfect GUI ratio -- keep Rust >=96%
+
+/// `cargo xtask gate` — canonical gate in one command: fmt --check →
+/// clippy --all-targets → test → deny (deny.toml + cargo-deny, else honest
+/// SKIP) → loc-audit --stretch-96. Per-step timing, PASS/FAIL summary,
+/// non-zero exit when any step fails.
+fn gate() -> anyhow::Result<()> {
+    let total = std::time::Instant::now();
+    let mut results: Vec<(&str, bool)> = Vec::new();
+    results.push(("fmt", step("fmt", &["fmt", "--all", "--", "--check"])));
+    results.push(("clippy", step("clippy", &["clippy", "--all-targets"])));
+    results.push(("test", step("test", &["test"])));
+    if std::path::Path::new("deny.toml").is_file() {
+        if deny_available() {
+            results.push(("deny", deny_step()));
+        } else {
+            println!("\n== gate: deny: SKIP (deny.toml present, cargo-deny not installed) ==");
+        }
+    } else {
+        println!("\n== gate: deny: SKIP (no deny.toml) ==");
+    }
+    println!("\n== gate: loc-audit --stretch-96 ==");
+    let started = std::time::Instant::now();
+    let loc_ok = match loc_audit(true) {
+        Ok(()) => true,
+        Err(err) => {
+            eprintln!("gate: loc-audit: {err}");
+            false
+        }
+    };
+    println!(
+        "== gate: loc-audit: {} in {:.1}s ==",
+        if loc_ok { "PASS" } else { "FAIL" },
+        started.elapsed().as_secs_f64()
+    );
+    results.push(("loc-audit", loc_ok));
+    println!("\n== gate summary (LinFS) ==");
+    for (name, ok) in &results {
+        println!("  {name}: {}", if *ok { "PASS" } else { "FAIL" });
+    }
+    let all_ok = results.iter().all(|(_, ok)| *ok);
+    println!(
+        "gate: {} in {:.1}s",
+        if all_ok { "PASS" } else { "FAIL" },
+        total.elapsed().as_secs_f64()
+    );
+    if all_ok {
+        Ok(())
+    } else {
+        anyhow::bail!("gate failed")
+    }
+}
+
+fn cargo() -> String {
+    std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string())
+}
+
+/// Run one gate step, inheriting stdout/stderr; returns true on success.
+fn step(name: &str, args: &[&str]) -> bool {
+    println!("\n== gate: {name} (cargo {}) ==", args.join(" "));
+    let started = std::time::Instant::now();
+    let ok = match std::process::Command::new(cargo()).args(args).status() {
+        Ok(status) => status.success(),
+        Err(err) => {
+            eprintln!("gate: {name}: cannot spawn cargo: {err}");
+            false
+        }
+    };
+    println!(
+        "== gate: {name}: {} in {:.1}s ==",
+        if ok { "PASS" } else { "FAIL" },
+        started.elapsed().as_secs_f64()
+    );
+    ok
+}
+
+/// cargo-deny present? `cargo deny --version` exits 0 only when installed.
+fn deny_available() -> bool {
+    std::process::Command::new(cargo())
+        .args(["deny", "--version"])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .map(|status| status.success())
+        .unwrap_or(false)
+}
+
+/// Graph targets declared in deny.toml `[graph] targets = [...]`.
+/// Ecosystem canon: deny is checked per graph (`--target <triple> check
+/// licenses bans`); one combined run unifies features across targets and
+/// invents phantom errors, and advisories stay with the rustsec/OSV radar.
+fn deny_targets() -> Vec<String> {
+    let Ok(text) = std::fs::read_to_string("deny.toml") else {
+        return Vec::new();
+    };
+    let mut targets = Vec::new();
+    let mut in_targets = false;
+    for line in text.lines() {
+        let line = line.trim();
+        if line.starts_with("targets") && line.contains('[') {
+            in_targets = true;
+        }
+        if in_targets {
+            for part in line.split('"').skip(1).step_by(2) {
+                targets.push(part.to_string());
+            }
+            if line.contains(']') {
+                break;
+            }
+        }
+    }
+    targets
+}
+
+/// Deny step: per-graph `licenses bans`, or one combined run when
+/// deny.toml declares no graph targets.
+fn deny_step() -> bool {
+    let targets = deny_targets();
+    if targets.is_empty() {
+        return step("deny", &["deny", "check", "licenses", "bans"]);
+    }
+    let mut ok = true;
+    for target in &targets {
+        ok &= step(
+            "deny",
+            &["deny", "--target", target, "check", "licenses", "bans"],
+        );
+    }
+    ok
+}
