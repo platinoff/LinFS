@@ -1,5 +1,10 @@
 # Передача контексту новій сесії (LinFS)
 
+## 2026-12-22 (SubQ Windows): `topcoat-ui` flipped to default
+- `linfs-mount`: `topcoat-ui` тепер у `default`; `/` віддає Topcoat-сторінку з `ui/index.html`, axum fallback API лишається всередині `TowerRoute`.
+- Тести в `fallback.rs`: head/body `/` = `ui/index.html`; невідомі шляхи проходять до axum (ping → pong, unknown → 404).
+- `cargo xtask gate` PASS 145.6s (fmt/clippy/test/deny/loc-audit 96%).
+
 ## Приймання `linux-port` 2026-12-20 (SubQ Windows, MSYS2): MERGED
 - `linux-port` (snapshot `c58a004`: Muse 2026-12-18..20 — gate xtask, LICENSE MIT + deny.toml, cursor rules, OpenCode V2) → `main` merge `0dd302f` (`--no-ff`). `linux-port` видалено локально й на remote, дерево чисте.
 - Windows-гейт `cargo xtask gate`: **PASS 167.3s** — fmt PASS 3.3s · clippy PASS 57.0s · test PASS 72.9s (усі крейт-юніти + інтеграційні, 0 failed; на Windows додатково 2 `linfs-block::win` тести) · deny PASS 13.1s (windows-gnu + linux-gnu: bans ok, licenses ok) · loc-audit PASS (Rust 6436/6643 = **96%** stretch).

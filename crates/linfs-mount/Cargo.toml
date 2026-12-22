@@ -13,11 +13,11 @@ tokio.workspace = true
 axum.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-# Topcoat UI shell (feature `topcoat-ui`, default off). Pinned exactly: 0.x experimental.
+# Topcoat UI shell (feature `topcoat-ui`, default on). Pinned exactly: 0.x experimental.
 topcoat = { version = "=0.12.1", optional = true, features = ["tower"] }
 
 [features]
-default = []
+default = ["topcoat-ui"]
 topcoat-ui = ["dep:topcoat"]
 
 [lints]

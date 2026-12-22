@@ -62,7 +62,7 @@ pub async fn serve(fs: Arc<dyn linfs_core::fs::FileSystem>, addr: &str) -> linfs
 }
 
 // ---------------------------------------------------------------------------
-// Topcoat UI shell (feature `topcoat-ui`, default off): serves the real page
+// Topcoat UI shell (feature `topcoat-ui`, default on): serves the real page
 // at / while the axum fallback API stays mounted inside via TowerRoute.
 // ---------------------------------------------------------------------------
 
@@ -124,6 +124,7 @@ fn topcoat_router(app: axum::Router) -> topcoat::router::Router {
 #[cfg(all(test, feature = "topcoat-ui"))]
 mod tests {
     use super::*;
+    use topcoat::router::{request::Request as TopcoatRequest, to_bytes, Body as TopcoatBody};
 
     #[test]
     fn split_index_document() {
@@ -132,6 +133,56 @@ mod tests {
         assert!(!head.contains("<body"));
         assert!(body.contains("fileTable"));
         assert!(!body.contains("</body>"));
+    }
+
+    async fn topcoat_get(router: &topcoat::router::Router, uri: &str) -> (u16, String) {
+        let resp = router
+            .handle(
+                TopcoatRequest::builder()
+                    .uri(uri)
+                    .body(TopcoatBody::empty())
+                    .unwrap(),
+            )
+            .await;
+        let status = resp.status().as_u16();
+        let bytes = to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+        (status, String::from_utf8_lossy(&bytes).into_owned())
+    }
+
+    fn inner<'a>(html: &'a str, open: &str, close: &str) -> &'a str {
+        let start = html.find(open).map(|i| i + open.len()).unwrap_or(0);
+        let end = html.find(close).unwrap_or(html.len());
+        &html[start..end]
+    }
+
+    #[tokio::test]
+    async fn topcoat_page_matches_the_ui_document() {
+        let router = topcoat_router(Router::new());
+        let (status, body) = topcoat_get(&router, "/").await;
+        assert_eq!(status, 200);
+        let (head, ui_body) = split_doc(UI_HTML);
+        assert_eq!(
+            inner(&body, "<head>", "</head>"),
+            head,
+            "head content must match ui/index.html"
+        );
+        assert_eq!(
+            inner(&body, "<body>", "</body>"),
+            ui_body,
+            "body content must match ui/index.html"
+        );
+        assert!(body.contains("<html lang=\"en\">"), "{body}");
+    }
+
+    #[tokio::test]
+    async fn outer_router_passes_non_page_paths_to_axum() {
+        let app = Router::new().route("/ping", get(|| async { "pong" }));
+        let router = topcoat_router(app);
+        let (status, body) = topcoat_get(&router, "/ping").await;
+        assert_eq!(status, 200);
+        assert_eq!(body, "pong", "axum route must pass through unchanged");
+        let (status, _) = topcoat_get(&router, "/definitely-not-a-route").await;
+        assert_eq!(status, 404, "unknown paths still fail closed in axum");
     }
 }
 
