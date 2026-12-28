@@ -48,6 +48,23 @@ LinFS is a local, single-user tool. The interesting surfaces are:
   `zbus` ← `ashpd` ← `rfd` ← `linfs-gui`). `owned_ttf_parser` itself is at
   the un-yanked 0.25.3. No safe upgrade exists upstream yet; re-check when
   `rfd`/`egui` move.
+  Update 2026-12-27 (T8, cargo-deny 0.22.3): `deny.toml` now pins
+  `advisories.unmaintained = "all"` and `unsound = "all"` explicitly
+  (0.22.0 narrowed the defaults to `workspace`). Per-graph
+  `cargo deny --target <triple> check advisories` surfaces exactly the
+  four unmaintained findings above on the linux-gnu graph
+  (`ttf-parser` RUSTSEC-2026-0192, `zvariant` RUSTSEC-2026-0370,
+  `zbus_names` RUSTSEC-2026-0371, `zvariant_derive` RUSTSEC-2026-0372)
+  and one (`ttf-parser`) on windows-gnu; before the pin the empty
+  `[advisories]` reported none of them. No unsound advisories on
+  either graph. The linux-gnu graph also carries one vulnerability
+  finding that predates the pin: `zbus 4.4.0` RUSTSEC-2026-0724 (via
+  `ashpd 0.8.2` ← `rfd` ← `linfs-gui`; no dependent allows updating
+  past it yet) — a radar item for a future dep band, not hidden by
+  this pin. Warn-only radar run: add `-W unmaintained` (windows-gnu
+  then exits 0; linux-gnu still fails on the zbus vulnerability).
+  The gate deny step remains licenses/bans only, so gate blocking is
+  unchanged.
 - Secret scan of the tracked tree: no credentials, keys or `.env` files;
   `.gitignore` covers `.env*`, `*.pem`, `*.key`, `data/*`.
 - `unsafe`: confined to the Windows raw-disk FFI in

@@ -1,5 +1,58 @@
 # Передача контексту новій сесії (LinFS)
 
+## Банда T8 2026-12-27 — cargo-deny 0.22.3 scope pin (Muse Linux)
+
+Власник підтвердив точно: platinoff/LinFS, main `12d28da`, повний
+gate, один коміт, гілка `band/t8-cargo-deny`, потім той самий
+snapshot у `main`. Файли: `deny.toml`, `xtask/src/main.rs`,
+`SECURITY.md`, цей handoff.
+
+- **Суть:** cargo-deny 0.22.0 звузив дефолт `advisories.unmaintained`
+  з `all` до `workspace` і додав `unsound` з дефолтом `workspace`.
+  У `deny.toml` тепер явно `unmaintained = "all"` + `unsound = "all"`
+  з обґрунтуванням і піном інструмента 0.22.3
+  (`cargo install cargo-deny --version 0.22.3 --locked`), як у GSV
+  (main `a4022cc`) і ORR_DESKTOP (master `3a1abde`). Політику не
+  послаблено, ignore не додано.
+- **Виміряно до/після (cargo-deny 0.22.3, обидва графи):** до —
+  windows-gnu `advisories ok` (0 знахідок, unmaintained мовчки
+  сховано дефолтом `workspace`), linux-gnu FAILED тільки на
+  vulnerability `zbus 4.4.0` RUSTSEC-2026-0724 (via `ashpd` ← `rfd`
+  ← `linfs-gui`, була і до піна); після —
+  `cargo deny --target <triple> check advisories` чесно показує
+  unmaintained: windows-gnu 1 (`ttf-parser` RUSTSEC-2026-0192),
+  linux-gnu 4 (`ttf-parser` + `zvariant`/`zbus_names`/
+  `zvariant_derive` RUSTSEC-2026-0370/0371/0372 — той самий список,
+  що аудит 2026-12-18 у SECURITY.md) плюс та сама 1 vulnerability
+  zbus на linux-gnu. Unsound знахідок нема на жодному графі.
+  Warn-only радар: `-W unmaintained` → windows-gnu exit 0,
+  linux-gnu далі FAILED на zbus vulnerability. Scope-ключі рівня не
+  беруть, тому `-W` — частина команди радара, не обхід.
+- **Gate:** deny-крок як і раніше тільки `licenses bans` по графах
+  (windows-gnu + linux-gnu), блокуюча поведінка gate не змінилась,
+  знахідки advisories gate не блокують; xtask тепер друкує версію
+  cargo-deny і попереджає, якщо вона не пін 0.22.3 (не фейлить).
+  Контрактний тест `deny_toml_pins_advisory_scope_all` у xtask
+  пінить обидва scope і запис піна в `deny.toml`.
+- **Гейт Linux 2026-12-27** (`RUSTUP_TOOLCHAIN=stable-x86_64-unknown-linux-gnu`,
+  `cargo xtask gate`): **PASS 406.2 с** (холодна збірка) — fmt PASS
+  0.4 с, clippy PASS 167.5 с, тести **59 passed / 0 failed /
+  0 ignored** (233.9 с, контрактний тест у двох бінарниках xtask),
+  deny PASS обидва графи (`bans ok, licenses ok`, 3.2 с + 1.1 с,
+  cargo-deny 0.22.3 pinned), loc-audit Rust 6547/6754 = **96%**
+  stretch-96 PASS; повторний теплий прогін того ж дерева — PASS
+  4.2 с, ті самі 59/0/0 і 96%. Windows/MSYS2 не перевірялось: зміни — конфіг +
+  std-only xtask, приймальний MSYS2-гейт `cargo xtask gate` на
+  боксі власника (`unset RUSTUP_TOOLCHAIN`, `cd /s/rust/LinFS`)
+  вирішальний.
+- **Лишилось тікетами:** T8 для решти 7 доступних проєктів (poolAI,
+  telenetis, llama-rs, rebook, rusty-engine, adoreble_wifi,
+  gsv-fruttyfly; GSV, ORR_DESKTOP і LinFS закрито); zbus
+  RUSTSEC-2026-0724 і 4 unmaintained вийдуть тільки з апгрейдом
+  `rfd`/`egui` upstream — окрема dep-банда, не ховати ignore-ами.
+  RS27-5 не чіпався, owner-gate проєкти не чіпались, workflow не
+  чіпались, гілки не видалялись.
+
 ## 2026-12-22 (SubQ Windows): `topcoat-ui` flipped to default
 - `linfs-mount`: `topcoat-ui` тепер у `default`; `/` віддає Topcoat-сторінку з `ui/index.html`, axum fallback API лишається всередині `TowerRoute`.
 - Тести в `fallback.rs`: head/body `/` = `ui/index.html`; невідомі шляхи проходять до axum (ping → pong, unknown → 404).
